@@ -206,6 +206,102 @@ function showNotice(text){
   setTimeout(function(){ n.remove(); }, 3500);
 }
 
+/* ---------- INTRODUÇÃO GUIADA ----------
+   Perfil que ainda não estudou nada vê as boas-vindas ao abrir. Nas primeiras
+   sessões, cada bloco mostra uma dica curta na primeira vez que aparece; "Entendi"
+   fecha aquela dica de vez. Depois de INTRO_TIP_SESSIONS sessões as dicas somem.
+   Fica em st.intro = {seen, firstDone, tipSessions, tipsDone}. Perfil que já tem
+   progresso e nunca viu a introdução não recebe nada (só pelo "Rever introdução"). */
+var INTRO_TIP_SESSIONS = 3;
+var INTRO_FIRST_PACE = 4;
+var INTRO_TIPS = {
+  review: '<b>Aquecimento.</b> Aqui voltam os chunks que vencem hoje. Leia o português e <b>fale em inglês em voz alta antes de virar a carta</b> (dá para gravar com o 🎤). Depois avalie com honestidade: <b>Errei</b> não zera nada, o chunk só volta amanhã.',
+  new_show: '<b>Chunk novo.</b> Ouça o áudio (🔊), repita em voz alta e leia o exemplo. Não precisa decorar agora: logo em seguida você mesmo vai produzir o chunk.',
+  new_check: '<b>Agora é a sua vez.</b> Fale ou digite o chunk em inglês a partir do português. Se travar, use a dica de iniciais. É esse esforço de lembrar que fixa o chunk.',
+  practice: '<b>Prática.</b> Exercícios rápidos com correção automática: digitar, montar a frase, completar, escolher. Errar aqui é normal e faz parte: o chunk que escapa volta no fim do bloco.',
+  shadow: '<b>Shadowing.</b> Ouça e fale junto, imitando o ritmo. Depois grave: a porcentagem mede se deu para entender, <b>não o sotaque</b>.',
+  dialog: '<b>Conversa.</b> Primeiro ouça a conversa inteira sem ler. Depois faça o seu papel: a outra pessoa fala, e você responde em voz alta com os chunks que acabou de aprender.'
+};
+function introState(){ return activeState().intro || null; }
+function needsWelcome(){
+  var st = activeState();
+  return !st.intro && Object.keys(st.cards).length === 0;
+}
+function markIntroSeen(){
+  var st = activeState();
+  st.intro = Object.assign({ seen:true, firstDone:false, tipSessions:0, tipsDone:{} }, st.intro || {}, { seen:true });
+  saveProfile(STATE.activeProfile);
+}
+function introTipKey(){
+  if(!session || session.standalone) return null;
+  if(session.step === 'new') return session.newPhase === 'show' ? 'new_show' : 'new_check';
+  return INTRO_TIPS[session.step] ? session.step : null;
+}
+function introTipHtml(){
+  var it = introState(), key = introTipKey();
+  if(!it || !key || it.tipSessions >= INTRO_TIP_SESSIONS || (it.tipsDone||{})[key]) return '';
+  return '<div class="intro-tip" role="note"><span class="intro-tip-icon">💡</span><span>'+INTRO_TIPS[key]+'</span><button type="button" data-tip-ok="'+key+'">Entendi</button></div>';
+}
+function dismissIntroTip(key){
+  var it = introState(); if(!it) return;
+  it.tipsDone = it.tipsDone || {}; it.tipsDone[key] = true;
+  saveProfile(STATE.activeProfile);
+  render();
+}
+function openWelcome(opts){
+  opts = opts || {};
+  var name = activeDeck().name;
+  var slides = [
+    { t:'Bem-vindo ao Chunk Sprint, '+esc(name)+'!',
+      b:'<p>Aqui você não decora palavras soltas. Você aprende <b>chunks</b>: pedaços de frase prontos, do jeito que um nativo fala.</p><p class="muted">Em vez de montar “I / would / like / to…” palavra por palavra, você já solta <i>“I’d like to…”</i> inteiro.</p>' },
+    { t:'Como é a sessão do dia',
+      b:'<ol class="intro-steps"><li><b>Revisão</b>: os chunks que vencem hoje.</li><li><b>Chunks novos</b>: ouvir, repetir e produzir sozinho.</li><li><b>Prática</b>: exercícios rápidos com correção.</li><li><b>Shadowing</b>: falar junto com o áudio.</li><li><b>Conversa</b>: um diálogo curto usando o que aprendeu.</li></ol><p class="muted">Nas primeiras sessões, cada bloco mostra uma dica curta explicando o que fazer.</p>' },
+    { t:'O segredo: falar em voz alta',
+      b:'<p>Sempre que o app pedir, <b>fale de verdade</b>, mesmo sozinho. A boca aprende junto com a cabeça.</p><p>Errar faz parte: o chunk que você erra volta amanhã. O app decide sozinho quando cada um volta, então é só fazer a sessão do dia.</p>' },
+    { t:'Sua semana',
+      b:'<div class="rhythm"><div class="rhythm-day"><b>Seg a sex</b>Sessão completa</div><div class="rhythm-day"><b>Sábado</b>Só revisão</div><div class="rhythm-day"><b>Domingo</b>Livre, sem perder a sequência</div></div><p class="muted" style="margin-top:12px;">A primeira sessão é mais leve, com 4 chunks novos, só para você pegar o jeito.</p>' },
+    { t:'Vamos testar o microfone',
+      b: SR ? '<p>Toque no botão, permita o microfone se o navegador perguntar, e diga <i>“nice to meet you”</i>.</p><p class="tip" id="wMicStatus"></p><div><button class="mic-btn" id="wMicBtn">🎤 Testar microfone</button></div><p class="muted" style="margin-top:12px;">Se não funcionar agora, tudo bem: dá para digitar as respostas, e o teste fica no ⚙️.</p>'
+               : '<p>'+micErrorText('unsupported')+'</p><p class="muted">Dá para usar o app digitando as respostas.</p>' }
+  ];
+  var i = 0;
+  var b = el('<div class="modal-backdrop"><div class="modal intro-modal"></div></div>');
+  var m = b.querySelector('.modal');
+  function close(){ stopListening(); b.remove(); markIntroSeen(); render(); }
+  function draw(){
+    var last = i === slides.length-1;
+    m.innerHTML = '<div class="intro-dots">'+slides.map(function(_,k){ return '<span class="'+(k===i?'on':'')+'"></span>'; }).join('')+'</div>'+
+      '<h3>'+slides[i].t+'</h3><div class="intro-body">'+slides[i].b+'</div>'+
+      '<div class="cta-row" style="margin-top:18px;">'+
+        '<button class="btn btn-primary" id="wNext">'+(last ? (opts.review ? 'Fechar' : 'Começar') : 'Próximo →')+'</button>'+
+        (i>0 ? '<button class="btn btn-ghost" id="wBack">← Voltar</button>' : '')+
+        (!last ? '<button class="btn btn-ghost" id="wSkip">Pular</button>' : '')+
+      '</div>';
+    m.querySelector('#wNext').onclick = function(){ if(last) close(); else { stopListening(); i++; draw(); } };
+    var bk = m.querySelector('#wBack'); if(bk) bk.onclick = function(){ stopListening(); i--; draw(); };
+    var sk = m.querySelector('#wSkip'); if(sk) sk.onclick = close;
+    var mic = m.querySelector('#wMicBtn');
+    if(mic) mic.onclick = function(){
+      var status = m.querySelector('#wMicStatus');
+      try{ speechSynthesis.cancel(); }catch(e){}
+      mic.classList.add('listening'); mic.textContent = '🎙️ Ouvindo… fale agora';
+      listenOnce(function(alts){
+        status.innerHTML = '<b style="color:var(--good)">Funcionando!</b> Entendi: “'+esc(alts[0])+'”';
+      }, function(err){
+        status.innerHTML = '<b style="color:var(--bad)">Não funcionou.</b> '+micErrorText(err);
+      }, function(){ mic.classList.remove('listening'); mic.textContent = '🎤 Testar de novo'; });
+    };
+  }
+  draw();
+  document.body.appendChild(b);
+}
+function reviewIntro(){
+  var st = activeState();
+  st.intro = Object.assign({ seen:true, firstDone:true }, st.intro || {}, { tipSessions:0, tipsDone:{} });
+  saveProfile(STATE.activeProfile);
+  openWelcome({ review:true });
+}
+
 /* ---------- AUDIO (voz mais natural) ----------
    A Web Speech API usa as vozes instaladas no aparelho. A diferença entre
    "robótico" e "humano" está quase toda em QUAL voz é escolhida: aqui a gente
@@ -418,6 +514,11 @@ function unseenQueue(){
   return unseen.filter(function(c){ return started[c.cat]; }).concat(unseen.filter(function(c){ return !started[c.cat]; }));
 }
 function pace(){ return activeState().settings.pace || 6; }
+/* a primeira sessão depois das boas-vindas é mais leve (INTRO_FIRST_PACE) */
+function sessionPace(){
+  var it = activeState().intro;
+  return (it && !it.firstDone) || (!it && Object.keys(activeState().cards).length===0) ? Math.min(pace(), INTRO_FIRST_PACE) : pace();
+}
 
 function newSession(reviewQueue, newQueue){
   return {
@@ -433,7 +534,7 @@ function newSession(reviewQueue, newQueue){
 }
 function startSession(includeNew){
   var due = shuffle(dueQueue());
-  var unseen = includeNew === false ? [] : unseenQueue().slice(0, pace());
+  var unseen = includeNew === false ? [] : unseenQueue().slice(0, sessionPace());
   session = newSession(due, unseen);
   if(session.step === 'practice') buildPracticeQueue();
   route = 'hoje';
@@ -601,6 +702,11 @@ function finishSession(){
   if(st.lastDoneDate !== today) st.streak = streakAlive(st, today) ? (st.streak||0)+1 : 1;
   st.longestStreak = Math.max(st.longestStreak||0, st.streak||0);
   st.lastDoneDate = today;
+  if(st.intro && !session.standalone){
+    session.wasFirst = !st.intro.firstDone;
+    st.intro.firstDone = true;
+    st.intro.tipSessions = (st.intro.tipSessions||0) + 1;
+  }
   saveProfile(STATE.activeProfile);
   session.step = 'done';
   render();
@@ -777,6 +883,7 @@ function openSettings(){
     '</div>'+
     '<div class="cta-row" style="margin-top:16px;">'+
       '<button class="sound-btn" id="testVoice">🔊 Testar</button>'+
+      '<button class="btn btn-ghost" id="reviewIntroSet">👋 Rever introdução</button>'+
       '<button class="btn btn-ghost" id="settingsClose">Fechar</button>'+
     '</div></div>';
   document.body.appendChild(backdrop);
@@ -802,6 +909,7 @@ function openSettings(){
   var fixBtn = backdrop.querySelector('#fixProfile'), unfixBtn = backdrop.querySelector('#unfixProfile');
   if(fixBtn) fixBtn.onclick = function(){ setDeviceProfile(STATE.activeProfile); stopListening(); backdrop.remove(); render(); showNotice('Pronto: este aparelho agora abre só no perfil de '+activeDeck().name+'.'); };
   if(unfixBtn) unfixBtn.onclick = function(){ setDeviceProfile(null); stopListening(); backdrop.remove(); render(); };
+  backdrop.querySelector('#reviewIntroSet').onclick = function(){ stopListening(); backdrop.remove(); reviewIntro(); };
   backdrop.querySelector('#settingsClose').onclick = function(){ stopListening(); backdrop.remove(); render(); };
 }
 
@@ -810,7 +918,7 @@ function viewDashboard(){
   var st = activeState(), deck = activeDeck(), today = todayStr();
   var wd = weekday(today), isSat = wd===REVIEW_DAY, isSun = wd===REST_DAY;
   var unseenLeft = unseenQueue().length;
-  var due = dueQueue().length, unseen = Math.min(unseenLeft, pace());
+  var due = dueQueue().length, unseen = Math.min(unseenLeft, sessionPace());
   var newToday = isSat ? 0 : unseen;
   var doneToday = st.log[today] && st.log[today].done;
   // Só conta cartões de baralhos que a pessoa usa hoje: se um baralho sai do perfil,
@@ -858,6 +966,7 @@ function viewDashboard(){
   sel.onchange = function(){ activeState().settings.pace = parseInt(sel.value,10); saveProfile(STATE.activeProfile); render(); };
   var ho = document.getElementById('hintOpen'); if(ho) ho.onclick = openSettings;
   var hc = document.getElementById('hintClose'); if(hc) hc.onclick = function(){ try{ localStorage.setItem('cs_voice_hint','1'); }catch(e){} render(); };
+  if(needsWelcome() && !document.querySelector('.intro-modal')) openWelcome();
 }
 function statTile(num,label){
   return '<div class="stat-tile"><div class="num mono">'+num+'</div><div class="label">'+label+'</div></div>';
@@ -872,6 +981,7 @@ function viewSession(){
     var cls = i < curIdx ? 'done' : (i === curIdx ? 'now' : '');
     return '<div class="seg '+cls+'"></div>';
   }).join('') + '</div>';
+  stepper += introTipHtml();
 
   /* ---- 1. REVISÃO ---- */
   if(session.step === 'review'){
@@ -1324,6 +1434,7 @@ function viewSession(){
     var html = '<div class="card" style="text-align:center;">';
     html += '<h2>Sessão concluída! 🎉</h2>';
     html += '<p class="muted">'+line+'</p>';
+    if(session.wasFirst) html += '<div class="intro-tip" style="text-align:left;"><span class="intro-tip-icon">💡</span><span><b>Primeira sessão feita!</b> Amanhã os chunks de hoje voltam na revisão. O app decide sozinho quando cada um volta: é só abrir e fazer a sessão do dia. O ritmo de chunks novos fica no Início, e o método completo está na aba Método.</span></div>';
     html += '<div class="done-grid">';
     html += statTile(session.ratedIds.length,'Revisados');
     html += statTile(session.learnedIds.length,'Novos');
@@ -1506,6 +1617,7 @@ function viewProgress(){
 function viewGuide(){
   var html = '<div class="card guide">';
   html += '<h2>O método Chunk Sprint</h2>';
+  html += '<p><button class="btn btn-secondary" id="reviewIntroBtn">👋 Rever a introdução</button></p>';
   html += '<p>A ideia central: em vez de decorar palavras soltas, você aprende <b>chunks</b>, blocos de frase prontos que um falante nativo usa do jeito que estão. É assim que o cérebro guarda língua de verdade: você não monta “I / would / like / to / introduce / myself” peça por peça; você já solta “I’d like to introduce myself” inteiro.</p>';
   html += '<h3>Repetição espaçada (sistema Leitner)</h3>';
   html += '<p>Cada chunk vive numa “caixa” de 0 a 5. Quando você acerta, ele sobe de caixa e volta para a revisão mais tarde. Quando erra, ele <b>desce duas caixas</b> (não volta para o zero) e reaparece amanhã: um tropeço num chunk quase dominado não apaga o que você já construiu. <b>Difícil</b> mantém a caixa, mas traz o chunk de volta na metade do tempo.</p>';
@@ -1548,6 +1660,7 @@ function viewGuide(){
   html += '<p>A ideia é o Chunk Sprint virar hábito de longo prazo, não um curso com data para acabar. Quando um baralho estiver quase todo dominado, o painel do dia avisa, e um pacote novo de chunks entra numa atualização do app. Seu histórico e sua sequência continuam exatamente de onde pararam, porque o progresso fica separado do conteúdo. Enquanto isso, os chunks já dominados voltam a cada 30 dias só para não enferrujar.</p>';
   html += '</div>';
   document.getElementById('view').innerHTML = html;
+  document.getElementById('reviewIntroBtn').onclick = reviewIntro;
 }
 
 /* ---------- ROUTER ---------- */
@@ -1577,6 +1690,8 @@ function render(){
    ouvimos o clique uma única vez, aqui, no contêiner que nunca é substituído,
    e despachamos pro chunk certo com base no estado atual da sessão. */
 document.getElementById('view').addEventListener('click', function(e){
+  var tip = e.target.closest('[data-tip-ok]');
+  if(tip){ dismissIntroTip(tip.dataset.tipOk); return; }
   var r = e.target.closest('[data-r]');
   if(!r || !session || session.step !== 'review' || !session.revealed) return;
   var chunk = session.reviewQueue[session.reviewIndex];
