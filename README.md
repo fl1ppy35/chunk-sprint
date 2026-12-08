@@ -57,6 +57,10 @@ Uma linha em `js/profiles.js`. Para um baralho novo, crie `js/decks/novo.js` e i
 
 Fica salvo **no navegador de cada aparelho** (`localStorage`, chave `cs_profile_<perfil>`). Como cada pessoa usa o próprio celular, isso basta. Para trocar de aparelho ou guardar uma cópia de segurança: **Progresso → Exportar** e, no outro aparelho, **Importar**.
 
+**Aparelho de uma pessoa só:** abra o site com `?p=<perfil>` (por exemplo `https://fl1ppy35.github.io/chunk-sprint/?p=arthur`) ou use **⚙️ → Perfil deste aparelho**. Os outros perfis somem do topo. Para voltar a ver todos: **⚙️ → Mostrar todos os perfis** ou `?p=todos`.
+
+**Ordem dos chunks novos:** primeiro todo o A1, depois A2, depois B1, alternando os baralhos da pessoa uma categoria inteira de cada vez. Categoria começada pela metade vem antes. A ordem dentro do arquivo do baralho continua valendo dentro de cada categoria.
+
 ```json
 {
   "cards": { "<id>": { "box": 0, "reps": 0, "lapses": 0, "due": "AAAA-MM-DD" } },
@@ -113,6 +117,9 @@ Depois abrir `http://localhost:8765`. Abrir o `index.html` direto pelo Finder ta
    - 2 variações por chunk (612 frases) e exercício de substituição;
    - 5 frases pouco naturais trocadas (ids mantidos) e 15 exemplos ajustados;
    - guia de conteúdo e verificador automático.
+9. **08/12/2026, liberação para o Arthur**:
+   - chunks novos por nível (A1 → A2 → B1) alternando baralhos, em vez de baralho por baralho; o Arthur chega em games no dia 2, e não no dia 5;
+   - perfil fixo por aparelho (`?p=arthur` ou ⚙️).
 
 ## Próximas levas
 

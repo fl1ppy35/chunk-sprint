@@ -7,17 +7,53 @@
 function C(arr){ return {id:arr[0], cat:arr[1], pt:arr[2], en:arr[3], ex:arr[4], vars:(arr[5]||[]).map(function(v){ return {en:v[0], pt:v[1]}; })}; }
 var PROFILE_KEYS = [];
 var PROFILES = {};
+/* Ordem dos chunks novos: primeiro todo o A1, depois A2, depois B1, alternando
+   os baralhos categoria por categoria (uma categoria inteira de cada vez, para a
+   conversa dela destravar). Assim ninguém passa dias num baralho só antes de
+   chegar no que mais interessa, e o B1 não aparece antes do A1 de outro pacote. */
+var LEVEL_RANK = {A1:0, A2:1, B1:2};
+function newChunkOrder(deckCats, chunks){
+  var byCat = {};
+  chunks.forEach(function(c){ (byCat[c.cat] = byCat[c.cat] || []).push(c); });
+  var levels = [];
+  deckCats.forEach(function(cats){ cats.forEach(function(c){
+    var r = (c.level in LEVEL_RANK) ? LEVEL_RANK[c.level] : 9;
+    if(levels.indexOf(r) === -1) levels.push(r);
+  }); });
+  levels.sort(function(a,b){ return a-b; });
+  var order = [];
+  levels.forEach(function(r){
+    var lists = deckCats.map(function(cats){
+      return cats.filter(function(c){ return ((c.level in LEVEL_RANK) ? LEVEL_RANK[c.level] : 9) === r && byCat[c.key]; });
+    });
+    for(var i = 0, more = true; more; i++){
+      more = false;
+      lists.forEach(function(l){ if(l[i]){ more = true; order = order.concat(byCat[l[i].key]); } });
+    }
+  });
+  return order;
+}
 window.CS_PROFILES.forEach(function(p){
-  var cats = [], chunks = [];
+  var cats = [], chunks = [], deckCats = [];
   p.decks.forEach(function(d){
     var deck = window.CS_DECKS[d];
     if(!deck) return;
     cats = cats.concat(deck.cats);
+    deckCats.push(deck.cats);
     chunks = chunks.concat(deck.chunks.map(C));
   });
   PROFILE_KEYS.push(p.key);
-  PROFILES[p.key] = { name:p.name, cats:cats, chunks:chunks };
+  PROFILES[p.key] = { name:p.name, cats:cats, chunks:chunks, newOrder:newChunkOrder(deckCats, chunks) };
 });
+
+/* Perfil fixo do aparelho: abrir o site com ?p=arthur deixa este aparelho só com
+   o perfil do Arthur (os outros somem do topo). Desfaz em ⚙️ ou com ?p=todos. */
+function deviceProfile(){
+  try{ var k = localStorage.getItem('cs_device_profile'); return PROFILES[k] ? k : null; }catch(e){ return null; }
+}
+function setDeviceProfile(k){
+  try{ if(k) localStorage.setItem('cs_device_profile', k); else localStorage.removeItem('cs_device_profile'); }catch(e){}
+}
 
 var INTERVALS = [1,2,4,7,14,30]; // dias por caixa 0..5
 var REST_DAY = 0;   // domingo: dia livre, não quebra a sequência
@@ -68,7 +104,18 @@ function initPersistence(){
   try{
     var savedActive = localStorage.getItem('cs_active_profile');
     if(PROFILES[savedActive]) STATE.activeProfile = savedActive;
+    var asked = new URLSearchParams(location.search).get('p');
+    if(asked){
+      asked = asked.toLowerCase();
+      if(asked === 'todos') setDeviceProfile(null);
+      else if(PROFILES[asked]) setDeviceProfile(asked);
+    }
   }catch(e){}
+  var fixed = deviceProfile();
+  if(fixed){
+    STATE.activeProfile = fixed;
+    try{ localStorage.setItem('cs_active_profile', fixed); }catch(e){}
+  }
   render();
 }
 function loadProfile(name){
@@ -357,7 +404,11 @@ function dueQueue(){
 }
 function unseenQueue(){
   var st = activeState(), deck = activeDeck();
-  return deck.chunks.filter(function(c){ return !st.cards[c.id]; });
+  var unseen = deck.newOrder.filter(function(c){ return !st.cards[c.id]; });
+  // Categoria já começada vem antes, para terminar o que está pela metade.
+  var started = {};
+  deck.chunks.forEach(function(c){ if(st.cards[c.id]) started[c.cat] = true; });
+  return unseen.filter(function(c){ return started[c.cat]; }).concat(unseen.filter(function(c){ return !started[c.cat]; }));
 }
 function pace(){ return activeState().settings.pace || 6; }
 
@@ -663,7 +714,9 @@ function feedbackHtml(res, chunk, answer, opts){
 function renderProfileSwitch(){
   var wrap = document.getElementById('profileSwitch');
   wrap.innerHTML = '';
+  var fixed = deviceProfile();
   PROFILE_KEYS.forEach(function(k){
+    if(fixed && k !== fixed) return;
     var b = document.createElement('button');
     b.textContent = PROFILES[k].name;
     if(k === STATE.activeProfile) b.className = 'active';
@@ -710,6 +763,11 @@ function openSettings(){
       (SR ? '<p class="tip" id="micStatus">Usado na revisão e no shadowing. Toque em testar e diga <i>“nice to meet you”</i>.</p><div><button class="mic-btn" id="micTest">🎤 Testar microfone</button></div>'
           : '<p class="tip">'+micErrorText('unsupported')+'</p>')+
     '</div>'+
+    '<div class="settings-row"><label>Perfil deste aparelho</label>'+
+      (deviceProfile()
+        ? '<p class="tip">Este aparelho mostra só o perfil de <b>'+esc(PROFILES[deviceProfile()].name)+'</b>.</p><div><button class="btn btn-ghost" id="unfixProfile">Mostrar todos os perfis</button></div>'
+        : '<p class="tip">Se este aparelho é de uma pessoa só, fixe o perfil dela. Os outros somem do topo e ninguém estuda no perfil errado.</p><div><button class="btn btn-ghost" id="fixProfile">Usar só o perfil de '+esc(activeDeck().name)+' aqui</button></div>')+
+    '</div>'+
     '<div class="cta-row" style="margin-top:16px;">'+
       '<button class="sound-btn" id="testVoice">🔊 Testar</button>'+
       '<button class="btn btn-ghost" id="settingsClose">Fechar</button>'+
@@ -734,6 +792,9 @@ function openSettings(){
       status.innerHTML = '<b style="color:var(--bad)">Não funcionou.</b> '+micErrorText(err);
     }, function(){ micTest.classList.remove('listening'); micTest.textContent = '🎤 Testar de novo'; });
   };
+  var fixBtn = backdrop.querySelector('#fixProfile'), unfixBtn = backdrop.querySelector('#unfixProfile');
+  if(fixBtn) fixBtn.onclick = function(){ setDeviceProfile(STATE.activeProfile); stopListening(); backdrop.remove(); render(); showNotice('Pronto: este aparelho agora abre só no perfil de '+activeDeck().name+'.'); };
+  if(unfixBtn) unfixBtn.onclick = function(){ setDeviceProfile(null); stopListening(); backdrop.remove(); render(); };
   backdrop.querySelector('#settingsClose').onclick = function(){ stopListening(); backdrop.remove(); render(); };
 }
 
