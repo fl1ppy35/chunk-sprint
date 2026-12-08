@@ -301,6 +301,13 @@ function similarity(a,b){
   return 1 - d/Math.max(na.length, nb.length, 1);
 }
 function grade(answer, target){
+  // Chunk que termina em "..." (ex.: "I have a reservation under..."): vale completar a frase.
+  // Compara só o começo da resposta, com o mesmo número de palavras do chunk.
+  if(/(\.\.\.|…)\s*$/.test(String(target||''))){
+    var tw = normalize(target).split(' ').length;
+    var head = normalize(answer).split(' ').slice(0, tw).join(' ');
+    if(head && similarity(head, target) >= 0.93) return 'ok';
+  }
   var s = similarity(answer, target);
   return s >= 0.93 ? 'ok' : (s >= 0.72 ? 'almost' : 'bad');
 }
@@ -806,8 +813,11 @@ function viewDashboard(){
   var due = dueQueue().length, unseen = Math.min(unseenLeft, pace());
   var newToday = isSat ? 0 : unseen;
   var doneToday = st.log[today] && st.log[today].done;
-  var learnedTotal = Object.keys(st.cards).length;
-  var mastered = Object.values(st.cards).filter(function(c){ return c.box >= 5; }).length;
+  // Só conta cartões de baralhos que a pessoa usa hoje: se um baralho sai do perfil,
+  // o progresso dele fica guardado, mas não entra nos números.
+  var mine = deck.chunks.filter(function(c){ return st.cards[c.id]; }).map(function(c){ return st.cards[c.id]; });
+  var learnedTotal = mine.length;
+  var mastered = mine.filter(function(c){ return c.box >= 5; }).length;
   var caughtUp = (due===0 && newToday===0);
   var html = '';
   var dismissed = false; try{ dismissed = localStorage.getItem('cs_voice_hint')==='1'; }catch(e){}
@@ -1521,7 +1531,7 @@ function viewGuide(){
   html += '<div class="rhythm-day"><b>Domingo</b>Dia livre: um filme, um jogo ou uma conversa em inglês, sem cobrança. Não quebra a sequência</div>';
   html += '</div>';
   html += '<h3>Pra ir mais rápido</h3>';
-  html += '<ul><li>Consistência bate intensidade: 30 min todo dia rende mais que 3h uma vez por semana.</li><li>Fale em voz alta sempre que puder: a boca aprende junto com a cabeça.</li><li>Use os chunks de verdade: solte um chunk de negócio numa resposta pro Steven, ou um chunk de game numa call com os amigos.</li><li>Ensinar fixa o conteúdo: de vez em quando, explique um chunk que você aprendeu pro outro perfil (Felipe explica pro Arthur, e vice-versa).</li></ul>';
+  html += '<ul><li>Consistência bate intensidade: 30 min todo dia rende mais que 3h uma vez por semana.</li><li>Fale em voz alta sempre que puder: a boca aprende junto com a cabeça.</li><li>Use os chunks de verdade: peça o café em inglês num vídeo de viagem que estiver vendo, solte um chunk de game numa call com os amigos, comente um filme em inglês depois da sessão.</li><li>Ensinar fixa o conteúdo: de vez em quando, explique um chunk que você aprendeu para outra pessoa da casa. Em família, dá para treinar as conversas um com o outro, cada um num papel.</li></ul>';
   html += '<h3>Imersão fora do app</h3>';
   html += '<p>Os chunks constroem a base, mas dá pra acelerar bastante com imersão passiva no dia a dia. Só vale ir por etapas pra não virar fricção logo no começo.</p>';
   html += '<ul>';

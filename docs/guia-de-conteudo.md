@@ -5,10 +5,10 @@ Antes de publicar, rode `node tools/validar-conteudo.js`: ele precisa terminar c
 
 ## Quem usa
 
-- **Felipe**: dono da Astton Medical, empresa brasileira que vende, importa, calibra e faz manutenção
-  de equipamento médico (monitores, ventiladores, bombas de infusão, ECG, Holter, bisturi elétrico,
-  ultrassom). Clientes são hospitais e clínicas; fornecedores estão no exterior. Inglês para negociar,
-  escrever e-mail, fazer call e ir a feira.
+- **Felipe**: foco atual em **conversa casual e viagem**: vai aos EUA em maio de 2027 e quer se virar bem
+  em hotel, restaurante, pedindo informação e no papo do dia a dia (baralhos `eua` e `eua2`).
+  Os baralhos de negócios (Astton Medical, equipamento médico) continuam no projeto, fora do perfil dele
+  por enquanto.
 - **Arthur**: adolescente, games, PC, streams, tecnologia e história. Linguagem de jogador, sem palavrão.
 - **Dayane**: filmes, séries e cultura. Começa do básico.
 - Todos começam pelo módulo de viagem.
@@ -46,7 +46,7 @@ window.CS_DIALOGS = Object.assign(window.CS_DIALOGS || {}, {
 
 **ids**
 - Nunca mudam e nunca são reaproveitados: o progresso de cada pessoa fica gravado no id.
-- Faixas: viagem `t`, negócios `f`, games `s`, cultura `d`. Próximo número livre depois do maior já usado.
+- Faixas: viagem `t`, viagem aos EUA `v`, negócios `f`, games `s`, cultura `d`. Próximo número livre depois do maior já usado.
 - Chaves de categoria são únicas no app inteiro (o validador confere).
 
 **Chunk (`en`)**

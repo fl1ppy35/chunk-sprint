@@ -38,6 +38,9 @@ Leitner com 6 caixas e intervalos de `[1, 2, 4, 7, 14, 30]` dias. Fácil sobe um
 | `js/decks/negocios2.js` | Negócios, pacote 2: produto, pagamento, alfândega, contratos, calibração, normas… (60) |
 | `js/decks/games2.js` | Games, pacote 2: estratégia, loja, criar conteúdo, programação, escola, ciência… (60) |
 | `js/decks/cultura.js` | Dayane: filmes, séries, cinema, música, livros, museus, teatro, opinião (60) |
+| `js/decks/cultura2.js` | Dayane, pacote 2: programas, TV, animação, famosos, prêmios, festivais, cozinha, fotos, turismo cultural, comparar (60) |
+| `js/decks/eua.js` | Felipe, viagem aos EUA: hotel, restaurante, conta e gorjeta, café, transporte, papo rápido, direções (60) |
+| `js/decks/eua2.js` | Felipe, viagem aos EUA 2: voo, carro, mercado, passeios, conhecer pessoas, programas, conversa, imprevistos (60) |
 | `js/dialogos.js` | 21 conversas do pacote 1 (as dos pacotes novos ficam no próprio arquivo do baralho) |
 | `docs/guia-de-conteudo.md` | Regras para escrever chunks, variações e conversas |
 | `tools/validar-conteudo.js` | Verificador: `node tools/validar-conteudo.js` precisa dar OK antes de publicar |
@@ -120,6 +123,9 @@ Depois abrir `http://localhost:8765`. Abrir o `index.html` direto pelo Finder ta
 9. **08/12/2026, liberação para o Arthur**:
    - chunks novos por nível (A1 → A2 → B1) alternando baralhos, em vez de baralho por baralho; o Arthur chega em games no dia 2, e não no dia 5;
    - perfil fixo por aparelho (`?p=arthur` ou ⚙️).
+   - service worker sempre confere se o arquivo mudou (nada de versão velha por 10 minutos depois do push);
+   - Felipe troca negócios por viagem aos EUA (maio de 2027): baralhos `eua` e `eua2`, 120 chunks e 20 conversas; os de negócios ficam no projeto, fora do perfil;
+   - Dayane ganha o pacote 2 de cultura (60 chunks, 10 conversas).
 
 ## Próximas levas
 
