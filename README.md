@@ -6,9 +6,18 @@ Página estática (HTML, CSS e JavaScript puro, sem build e sem dependências). 
 
 ## Como usar
 
-- Abrir o link do GitHub Pages no **Safari (iPhone/Mac)**, **Chrome** ou **Edge**. O Firefox não reconhece fala.
-- No iPhone: botão Compartilhar → **Adicionar à Tela de Início**. Vira um ícone e abre como app.
+Cada pessoa usa **o próprio computador**, sempre no **mesmo navegador**: **Chrome**, **Edge** ou **Safari** (o Firefox não reconhece fala). Microfone testado e funcionando em 08/12/2026.
+
+| Pessoa | Link (deixa o computador só com o perfil dela) |
+|---|---|
+| Felipe | https://fl1ppy35.github.io/chunk-sprint/?p=felipe |
+| Arthur | https://fl1ppy35.github.io/chunk-sprint/?p=arthur |
+| Dayane | https://fl1ppy35.github.io/chunk-sprint/?p=dayane |
+
+- Salvar nos favoritos. No Chrome e no Edge dá para **instalar como app** (ícone na barra de endereço).
 - Primeira vez: ⚙️ → **Testar microfone**. Se o navegador bloquear, a própria tela diz onde liberar.
+- Voz mais natural: no Windows, o Edge (vozes "Online (Natural)"); no Mac, Samantha ou as vozes Siri. Escolha no ⚙️.
+- Não usar janela anônima, e não abrir em outro navegador: o progresso fica no navegador e lá aparece zerado.
 
 ## Método
 
@@ -58,7 +67,7 @@ Uma linha em `js/profiles.js`. Para um baralho novo, crie `js/decks/novo.js` e i
 
 ## Progresso
 
-Fica salvo **no navegador de cada aparelho** (`localStorage`, chave `cs_profile_<perfil>`). Como cada pessoa usa o próprio celular, isso basta. Para trocar de aparelho ou guardar uma cópia de segurança: **Progresso → Exportar** e, no outro aparelho, **Importar**.
+Fica salvo **no navegador de cada aparelho** (`localStorage`, chave `cs_profile_<perfil>`). Nada vai para a internet: como cada pessoa usa o próprio computador, ninguém vê o progresso de ninguém. Limpar os dados do navegador apaga o progresso, então vale exportar de vez em quando. Para trocar de aparelho ou guardar uma cópia de segurança: **Progresso → Exportar** e, no outro aparelho, **Importar**.
 
 **Aparelho de uma pessoa só:** abra o site com `?p=<perfil>` (por exemplo `https://fl1ppy35.github.io/chunk-sprint/?p=arthur`) ou use **⚙️ → Perfil deste aparelho**. Os outros perfis somem do topo. Para voltar a ver todos: **⚙️ → Mostrar todos os perfis** ou `?p=todos`.
 
@@ -125,7 +134,9 @@ Depois abrir `http://localhost:8765`. Abrir o `index.html` direto pelo Finder ta
    - perfil fixo por aparelho (`?p=arthur` ou ⚙️).
    - service worker sempre confere se o arquivo mudou (nada de versão velha por 10 minutos depois do push);
    - Felipe troca negócios por viagem aos EUA (maio de 2027): baralhos `eua` e `eua2`, 120 chunks e 20 conversas; os de negócios ficam no projeto, fora do perfil;
-   - Dayane ganha o pacote 2 de cultura (60 chunks, 10 conversas).
+   - Dayane ganha o pacote 2 de cultura (60 chunks, 10 conversas);
+   - chunk terminado em "..." aceita a frase completada;
+   - microfone confirmado funcionando; uso definido: cada um no próprio computador, com o link do seu perfil.
 
 ## Próximas levas
 
