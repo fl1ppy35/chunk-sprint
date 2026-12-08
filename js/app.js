@@ -589,7 +589,12 @@ function startBonusReview(){
   var chunks = Object.keys(st.cards).map(function(id){
     return deck.chunks.find(function(c){ return c.id === id; });
   }).filter(Boolean);
-  session = newSession(shuffle(chunks).slice(0, 15), []);
+  // Primeiro os que a pessoa mais erra e os de caixa mais baixa; o sorteio só desempata.
+  var weight = function(c){ var k = st.cards[c.id]; return (k.lapses||0)*2 + (5 - (k.box||0)) + Math.random()*1.5; };
+  chunks = chunks.map(function(c){ return {c:c, w:weight(c)}; })
+    .sort(function(a,b){ return b.w - a.w; }).slice(0, 15).map(function(x){ return x.c; });
+  session = newSession(shuffle(chunks), []);
+  session.extra = true;
   if(session.step === 'practice') buildPracticeQueue();
   route = 'hoje';
   render();
@@ -621,7 +626,15 @@ function rateCard(chunk, rating){
   var st = activeState();
   var card = st.cards[chunk.id] || { box:0, reps:0, lapses:0 };
   card.reps++;
-  card.due = addDays(todayStr(), nextInterval(card, rating));
+  var today = todayStr();
+  /* Na revisão extra, um chunk que ainda não venceu não sobe de caixa por acertar
+     antes da hora (senão a revisão por conta própria encurtaria o método). Errar
+     ou achar difícil traz o chunk de volta mais cedo, como numa revisão normal. */
+  if(session.extra && card.due && card.due > today && rating !== 'again'){
+    if(rating === 'hard'){ var soon = addDays(today, Math.max(1, Math.round(INTERVALS[card.box]/2))); if(soon < card.due) card.due = soon; }
+  } else {
+    card.due = addDays(today, nextInterval(card, rating));
+  }
   st.cards[chunk.id] = card;
   session.ratedIds.push(chunk.id);
   saveProfile(STATE.activeProfile);
@@ -994,6 +1007,7 @@ function viewDashboard(){
     html += '<button class="btn btn-primary" id="startBtn">'+(doneToday?'Praticar mais hoje':'Iniciar sessão de hoje')+' →</button>';
   }
   if(isSat && unseen) html += '<button class="btn btn-ghost" id="satNewBtn">Quero chunks novos hoje também</button>';
+  if(!caughtUp && learnedTotal > 0) html += '<button class="btn btn-secondary" id="extraReviewBtn">Revisar o que já aprendi</button>';
   html += '<label class="muted" style="display:flex; align-items:center; gap:6px;">Ritmo <select class="pace" id="paceSel"><option value="4">Leve, 4 por dia</option><option value="6">Padrão, 6 por dia</option><option value="9">Intenso, 9 por dia</option></select></label>';
   html += '</div></div>';
   html += '<div class="stat-grid">';
@@ -1005,6 +1019,7 @@ function viewDashboard(){
   document.getElementById('view').innerHTML = html;
   document.getElementById('startBtn').onclick = caughtUp ? startBonusReview : function(){ startSession(!isSat); };
   var satNew = document.getElementById('satNewBtn'); if(satNew) satNew.onclick = function(){ startSession(true); };
+  var extraBtn = document.getElementById('extraReviewBtn'); if(extraBtn) extraBtn.onclick = startBonusReview;
   var sel = document.getElementById('paceSel');
   sel.value = String(pace());
   sel.onchange = function(){ activeState().settings.pace = parseInt(sel.value,10); saveProfile(STATE.activeProfile); render(); };

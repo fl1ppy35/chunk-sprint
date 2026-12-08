@@ -144,6 +144,8 @@ Depois abrir `http://localhost:8765`. Abrir o `index.html` direto pelo Finder ta
    - a primeira sessão tem 4 chunks novos, seja qual for o ritmo;
    - "Rever introdução" na aba Método e no ⚙️ (mostra de novo as boas-vindas e as dicas);
    - perfil que já tinha progresso não muda nada; fica gravado em `intro` no progresso do perfil.
+   - botão "Revisar o que já aprendi" no Início, sempre que já houver chunk aprendido: 15 chunks, primeiro os mais errados e os de caixa mais baixa (a revisão bônus segue a mesma regra);
+   - na revisão extra, acertar um chunk que ainda não venceu não muda a caixa nem a data; errar ou achar difícil traz o chunk mais cedo.
 
 ## Próximas levas
 
