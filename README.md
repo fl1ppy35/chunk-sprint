@@ -140,7 +140,7 @@ Depois abrir `http://localhost:8765`. Abrir o `index.html` direto pelo Finder ta
 
 10. **08/12/2026, introdução guiada**:
    - perfil sem nenhum progresso vê boas-vindas em 5 telas (chunks, sessão do dia, falar em voz alta, semana, teste de microfone);
-   - nas 3 primeiras sessões, cada bloco mostra uma dica curta na primeira vez; "Entendi" fecha a dica de vez;
+   - nas 3 primeiras sessões, cada bloco mostra uma dica curta na primeira vez; "Ok" fecha a dica de vez;
    - a primeira sessão tem 4 chunks novos, seja qual for o ritmo;
    - "Rever introdução" na aba Método e no ⚙️ (mostra de novo as boas-vindas e as dicas);
    - perfil que já tinha progresso não muda nada; fica gravado em `intro` no progresso do perfil.

@@ -215,12 +215,12 @@ function showNotice(text){
 var INTRO_TIP_SESSIONS = 3;
 var INTRO_FIRST_PACE = 4;
 var INTRO_TIPS = {
-  review: '<b>Aquecimento.</b> Aqui voltam os chunks que vencem hoje. Leia o português e <b>fale em inglês em voz alta antes de virar a carta</b> (dá para gravar com o 🎤). Depois avalie com honestidade: <b>Errei</b> não zera nada, o chunk só volta amanhã.',
-  new_show: '<b>Chunk novo.</b> Ouça o áudio (🔊), repita em voz alta e leia o exemplo. Não precisa decorar agora: logo em seguida você mesmo vai produzir o chunk.',
-  new_check: '<b>Agora é a sua vez.</b> Fale ou digite o chunk em inglês a partir do português. Se travar, use a dica de iniciais. É esse esforço de lembrar que fixa o chunk.',
-  practice: '<b>Prática.</b> Exercícios rápidos com correção automática: digitar, montar a frase, completar, escolher. Errar aqui é normal e faz parte: o chunk que escapa volta no fim do bloco.',
-  shadow: '<b>Shadowing.</b> Ouça e fale junto, imitando o ritmo. Depois grave: a porcentagem mede se deu para entender, <b>não o sotaque</b>.',
-  dialog: '<b>Conversa.</b> Primeiro ouça a conversa inteira sem ler. Depois faça o seu papel: a outra pessoa fala, e você responde em voz alta com os chunks que acabou de aprender.'
+  review:    { n:1, t:'Revisão', b:'Leia o português e <b>diga a frase em inglês em voz alta</b> antes de virar a carta. Depois avalie com sinceridade: <b>Errei</b> não apaga nada, só traz o chunk de volta amanhã.' },
+  new_show:  { n:2, t:'Chunk novo', b:'Ouça o áudio, repita em voz alta duas ou três vezes e leia o exemplo. Não precisa decorar: na próxima tela você mesmo vai produzir o chunk.' },
+  new_check: { n:2, t:'Sua vez', b:'Fale ou digite o chunk em inglês a partir do português. Se travar, use a dica de iniciais. É o esforço de lembrar que fixa.' },
+  practice:  { n:3, t:'Prática', b:'Exercícios curtos com correção automática. Errar aqui é esperado: o chunk que escapa volta no fim do bloco.' },
+  shadow:    { n:4, t:'Shadowing', b:'Ouça e fale junto, imitando o ritmo. Depois grave: a porcentagem mede se deu para entender, <b>não o sotaque</b>.' },
+  dialog:    { n:5, t:'Conversa', b:'Primeiro ouça a conversa inteira sem ler. Depois faça o seu papel, respondendo em voz alta com os chunks que aprendeu.' }
 };
 function introState(){ return activeState().intro || null; }
 function needsWelcome(){
@@ -240,7 +240,11 @@ function introTipKey(){
 function introTipHtml(){
   var it = introState(), key = introTipKey();
   if(!it || !key || it.tipSessions >= INTRO_TIP_SESSIONS || (it.tipsDone||{})[key]) return '';
-  return '<div class="intro-tip" role="note"><span class="intro-tip-icon">💡</span><span>'+INTRO_TIPS[key]+'</span><button type="button" data-tip-ok="'+key+'">Entendi</button></div>';
+  var tip = INTRO_TIPS[key];
+  return '<aside class="intro-tip" role="note" aria-label="Dica">'+
+    '<div class="intro-tip-text"><div class="intro-tip-eyebrow">Dica · bloco '+tip.n+' de 5</div>'+
+    '<div class="intro-tip-title">'+tip.t+'</div><p>'+tip.b+'</p></div>'+
+    '<button type="button" class="intro-tip-ok" data-tip-ok="'+key+'" aria-label="Fechar dica">Ok</button></aside>';
 }
 function dismissIntroTip(key){
   var it = introState(); if(!it) return;
@@ -248,52 +252,92 @@ function dismissIntroTip(key){
   saveProfile(STATE.activeProfile);
   render();
 }
+var ICONS = {
+  mic:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  voice:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg>',
+  loop:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/></svg>'
+};
 function openWelcome(opts){
   opts = opts || {};
   var name = activeDeck().name;
   var slides = [
-    { t:'Bem-vindo ao Chunk Sprint, '+esc(name)+'!',
-      b:'<p>Aqui você não decora palavras soltas. Você aprende <b>chunks</b>: pedaços de frase prontos, do jeito que um nativo fala.</p><p class="muted">Em vez de montar “I / would / like / to…” palavra por palavra, você já solta <i>“I’d like to…”</i> inteiro.</p>' },
-    { t:'Como é a sessão do dia',
-      b:'<ol class="intro-steps"><li><b>Revisão</b>: os chunks que vencem hoje.</li><li><b>Chunks novos</b>: ouvir, repetir e produzir sozinho.</li><li><b>Prática</b>: exercícios rápidos com correção.</li><li><b>Shadowing</b>: falar junto com o áudio.</li><li><b>Conversa</b>: um diálogo curto usando o que aprendeu.</li></ol><p class="muted">Nas primeiras sessões, cada bloco mostra uma dica curta explicando o que fazer.</p>' },
-    { t:'O segredo: falar em voz alta',
-      b:'<p>Sempre que o app pedir, <b>fale de verdade</b>, mesmo sozinho. A boca aprende junto com a cabeça.</p><p>Errar faz parte: o chunk que você erra volta amanhã. O app decide sozinho quando cada um volta, então é só fazer a sessão do dia.</p>' },
-    { t:'Sua semana',
-      b:'<div class="rhythm"><div class="rhythm-day"><b>Seg a sex</b>Sessão completa</div><div class="rhythm-day"><b>Sábado</b>Só revisão</div><div class="rhythm-day"><b>Domingo</b>Livre, sem perder a sequência</div></div><p class="muted" style="margin-top:12px;">A primeira sessão é mais leve, com 4 chunks novos, só para você pegar o jeito.</p>' },
-    { t:'Vamos testar o microfone',
-      b: SR ? '<p>Toque no botão, permita o microfone se o navegador perguntar, e diga <i>“nice to meet you”</i>.</p><p class="tip" id="wMicStatus"></p><div><button class="mic-btn" id="wMicBtn">🎤 Testar microfone</button></div><p class="muted" style="margin-top:12px;">Se não funcionar agora, tudo bem: dá para digitar as respostas, e o teste fica no ⚙️.</p>'
-               : '<p>'+micErrorText('unsupported')+'</p><p class="muted">Dá para usar o app digitando as respostas.</p>' }
+    { k:'Boas-vindas', t:'Olá, '+esc(name)+'. Vamos aprender inglês em <em>chunks</em>.',
+      b:'<p class="intro-lead">Um chunk é um pedaço de frase pronto, do jeito que um nativo fala. Em vez de montar palavra por palavra, você aprende o bloco inteiro.</p>'+
+        '<div class="intro-compare">'+
+          '<div class="intro-compare-row is-off"><span class="intro-compare-label">Palavra por palavra</span><span class="intro-words"><i>I</i><i>would</i><i>like</i><i>to</i></span></div>'+
+          '<div class="intro-compare-row is-on"><span class="intro-compare-label">Em chunk</span><span class="intro-chunk">I’d like to…</span></div>'+
+        '</div>' },
+    { k:'Como funciona', t:'A sessão do dia, em cinco blocos',
+      b:'<ol class="intro-timeline">'+
+        '<li><b>Revisão</b><span>Os chunks que vencem hoje.</span></li>'+
+        '<li><b>Chunks novos</b><span>Ouvir, repetir e produzir sozinho.</span></li>'+
+        '<li><b>Prática</b><span>Exercícios curtos com correção.</span></li>'+
+        '<li><b>Shadowing</b><span>Falar junto com o áudio.</span></li>'+
+        '<li><b>Conversa</b><span>Um diálogo usando o que aprendeu.</span></li>'+
+      '</ol><p class="intro-note">Nas primeiras sessões, cada bloco mostra uma dica curta explicando o que fazer.</p>' },
+    { k:'O que faz diferença', t:'Três hábitos que valem mais que tempo de estudo',
+      b:'<div class="intro-points">'+
+        '<div class="intro-point"><span class="intro-ico">'+ICONS.voice+'</span><div><b>Fale em voz alta</b><span>Sempre que o app pedir, mesmo sozinho. A boca aprende junto com a cabeça.</span></div></div>'+
+        '<div class="intro-point"><span class="intro-ico">'+ICONS.loop+'</span><div><b>Errar faz parte</b><span>O chunk que você erra volta amanhã. Nada se perde.</span></div></div>'+
+        '<div class="intro-point"><span class="intro-ico">'+ICONS.cal+'</span><div><b>Um pouco todo dia</b><span>O app decide quando cada chunk volta. Você só abre e faz a sessão.</span></div></div>'+
+      '</div>' },
+    { k:'Sua semana', t:'Um ritmo que cabe na rotina',
+      b:'<div class="intro-week">'+
+        '<div><b>Seg a sex</b><span>Sessão completa</span></div>'+
+        '<div><b>Sábado</b><span>Só revisão</span></div>'+
+        '<div><b>Domingo</b><span>Livre, sem perder a sequência</span></div>'+
+      '</div><p class="intro-note">A primeira sessão é mais leve, com '+INTRO_FIRST_PACE+' chunks novos, para você pegar o jeito.</p>' },
+    { k:'Último passo', t:'Teste o microfone',
+      b: SR ? '<p class="intro-lead">Toque no botão, permita o microfone se o navegador perguntar, e diga <i>“nice to meet you”</i>.</p>'+
+              '<div class="intro-mic"><button class="intro-mic-btn" id="wMicBtn" type="button"><span class="intro-ico">'+ICONS.mic+'</span><span id="wMicLabel">Testar microfone</span></button><p class="intro-mic-status" id="wMicStatus" aria-live="polite"></p></div>'+
+              '<p class="intro-note">Se não funcionar agora, tudo bem: dá para digitar as respostas, e o teste continua disponível no ⚙️.</p>'
+            : '<p class="intro-lead">'+micErrorText('unsupported')+'</p><p class="intro-note">Dá para usar o app digitando as respostas.</p>' }
   ];
-  var i = 0;
-  var b = el('<div class="modal-backdrop"><div class="modal intro-modal"></div></div>');
+  var i = 0, dir = 0;
+  var b = el('<div class="modal-backdrop intro-backdrop"><div class="modal intro-modal" role="dialog" aria-modal="true" aria-labelledby="wTitle"></div></div>');
   var m = b.querySelector('.modal');
-  function close(){ stopListening(); b.remove(); markIntroSeen(); render(); }
+  function close(){ stopListening(); document.removeEventListener('keydown', onKey); b.remove(); markIntroSeen(); render(); }
+  function go(n){ stopListening(); dir = n > i ? 1 : -1; i = n; draw(); }
+  function onKey(e){
+    if(e.key === 'Escape'){ e.preventDefault(); close(); }
+    else if(e.key === 'ArrowRight' && i < slides.length-1){ e.preventDefault(); go(i+1); }
+    else if(e.key === 'ArrowLeft' && i > 0){ e.preventDefault(); go(i-1); }
+  }
   function draw(){
     var last = i === slides.length-1;
-    m.innerHTML = '<div class="intro-dots">'+slides.map(function(_,k){ return '<span class="'+(k===i?'on':'')+'"></span>'; }).join('')+'</div>'+
-      '<h3>'+slides[i].t+'</h3><div class="intro-body">'+slides[i].b+'</div>'+
-      '<div class="cta-row" style="margin-top:18px;">'+
-        '<button class="btn btn-primary" id="wNext">'+(last ? (opts.review ? 'Fechar' : 'Começar') : 'Próximo →')+'</button>'+
-        (i>0 ? '<button class="btn btn-ghost" id="wBack">← Voltar</button>' : '')+
-        (!last ? '<button class="btn btn-ghost" id="wSkip">Pular</button>' : '')+
+    m.innerHTML =
+      '<div class="intro-progress" aria-hidden="true">'+slides.map(function(_,k){ return '<span class="'+(k<i?'done':(k===i?'now':''))+'"></span>'; }).join('')+'</div>'+
+      '<div class="intro-slide'+(dir>0?' from-right':(dir<0?' from-left':''))+'">'+
+        '<div class="intro-eyebrow"><span class="mono">'+(i+1)+'/'+slides.length+'</span> · '+slides[i].k+'</div>'+
+        '<h3 id="wTitle">'+slides[i].t+'</h3><div class="intro-body">'+slides[i].b+'</div>'+
+      '</div>'+
+      '<div class="intro-footer">'+
+        (last ? '<span></span>' : '<button class="intro-skip" id="wSkip" type="button">Pular introdução</button>')+
+        '<div class="intro-nav">'+
+          (i>0 ? '<button class="btn btn-secondary" id="wBack" type="button">Voltar</button>' : '')+
+          '<button class="btn btn-primary" id="wNext" type="button">'+(last ? (opts.review ? 'Fechar' : 'Começar a estudar') : 'Continuar')+'</button>'+
+        '</div>'+
       '</div>';
-    m.querySelector('#wNext').onclick = function(){ if(last) close(); else { stopListening(); i++; draw(); } };
-    var bk = m.querySelector('#wBack'); if(bk) bk.onclick = function(){ stopListening(); i--; draw(); };
+    m.querySelector('#wNext').onclick = function(){ if(last) close(); else go(i+1); };
+    var bk = m.querySelector('#wBack'); if(bk) bk.onclick = function(){ go(i-1); };
     var sk = m.querySelector('#wSkip'); if(sk) sk.onclick = close;
     var mic = m.querySelector('#wMicBtn');
     if(mic) mic.onclick = function(){
-      var status = m.querySelector('#wMicStatus');
+      var status = m.querySelector('#wMicStatus'), label = m.querySelector('#wMicLabel');
       try{ speechSynthesis.cancel(); }catch(e){}
-      mic.classList.add('listening'); mic.textContent = '🎙️ Ouvindo… fale agora';
+      mic.classList.add('listening'); mic.classList.remove('ok','fail'); label.textContent = 'Ouvindo… fale agora'; status.textContent = '';
       listenOnce(function(alts){
-        status.innerHTML = '<b style="color:var(--good)">Funcionando!</b> Entendi: “'+esc(alts[0])+'”';
+        mic.classList.add('ok'); status.innerHTML = '<b>Funcionando.</b> Entendi: “'+esc(alts[0])+'”';
       }, function(err){
-        status.innerHTML = '<b style="color:var(--bad)">Não funcionou.</b> '+micErrorText(err);
-      }, function(){ mic.classList.remove('listening'); mic.textContent = '🎤 Testar de novo'; });
+        mic.classList.add('fail'); status.innerHTML = '<b>Não funcionou.</b> '+micErrorText(err);
+      }, function(){ mic.classList.remove('listening'); label.textContent = 'Testar de novo'; });
     };
+    m.querySelector('#wNext').focus({preventScroll:true});
   }
-  draw();
+  document.addEventListener('keydown', onKey);
   document.body.appendChild(b);
+  draw();
 }
 function reviewIntro(){
   var st = activeState();
@@ -1434,7 +1478,7 @@ function viewSession(){
     var html = '<div class="card" style="text-align:center;">';
     html += '<h2>Sessão concluída! 🎉</h2>';
     html += '<p class="muted">'+line+'</p>';
-    if(session.wasFirst) html += '<div class="intro-tip" style="text-align:left;"><span class="intro-tip-icon">💡</span><span><b>Primeira sessão feita!</b> Amanhã os chunks de hoje voltam na revisão. O app decide sozinho quando cada um volta: é só abrir e fazer a sessão do dia. O ritmo de chunks novos fica no Início, e o método completo está na aba Método.</span></div>';
+    if(session.wasFirst) html += '<aside class="intro-tip" style="text-align:left; box-shadow:none;"><div class="intro-tip-text"><div class="intro-tip-eyebrow">Primeira sessão concluída</div><div class="intro-tip-title">E agora?</div><p>Amanhã os chunks de hoje voltam na revisão. O app decide sozinho quando cada um volta: é só abrir e fazer a sessão do dia. O ritmo de chunks novos fica no Início, e o método completo está na aba Método.</p></div></aside>';
     html += '<div class="done-grid">';
     html += statTile(session.ratedIds.length,'Revisados');
     html += statTile(session.learnedIds.length,'Novos');
